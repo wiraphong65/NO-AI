@@ -1,18 +1,17 @@
-# Local AI Network Diagram Analyzer with Ollama
+# Network Topology Editor
 
 <div align="center">
 
 ![Network Diagram](./public/logo.png)
 
-**ระบบวิเคราะห์แผนผังเครือข่ายด้วย AI ที่ใช้ Ollama**
+**เครื่องมือสร้างและจัดการแผนผังเครือข่าย**
 
 [![React](https://img.shields.io/badge/React-18.3.1-blue.svg)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5.3-blue.svg)](https://www.typescriptlang.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104.1-green.svg)](https://fastapi.tiangolo.com/)
 [![SQLite](https://img.shields.io/badge/SQLite-Database-lightblue.svg)](https://www.sqlite.org/)
-[![Ollama](https://img.shields.io/badge/Ollama-AI_Service-orange.svg)](https://ollama.ai/)
 
-[คู่มือการติดตั้ง](#การติดตั้ง) • [วิธีการใช้งาน](#วิธีการใช้งาน) • [คุณสมบัติ](#คุณสมบัติหลัก) • [API](#api-documentation)
+[คู่มือการติดตั้ง](#การติดตั้ง) • [วิธีการใช้งาน](#วิธีการใช้งาน) • [คุณสมบัติ](#คุณสมบัติหลัก)
 
 </div>
 
@@ -20,13 +19,12 @@
 
 ## 📖 เกี่ยวกับระบบ
 
-Local AI Network Diagram Analyzer เป็นระบบที่ช่วยให้คุณสามารถ:
+Network Topology Editor เป็นระบบที่ช่วยให้คุณสามารถ:
 
 - **สร้างแผนผังเครือข่าย** ด้วยอุปกรณ์เครือข่ายที่หลากหลาย
-- **วิเคราะห์เครือข่ายด้วย AI** ผ่าน Ollama service
-- **จัดการโปรเจกต์** หลายโปรเจกต์พร้อมประวัติการทำงาน
+- **จัดการโปรเจกต์** หลายโปรเจกต์พร้อมระบบ authentication
 - **ส่งออกไฟล์** ในรูปแบบต่างๆ (PNG, SVG, JSON)
-- **ติดตามประวัติการวิเคราะห์** พร้อมระบบค้นหาและกรอง
+- **บันทึกและโหลด** topology อัตโนมัติ
 
 ---
 
@@ -41,42 +39,17 @@ Local AI Network Diagram Analyzer เป็นระบบที่ช่วย�
 #### สำหรับ Backend:
 - **Python** >= 3.8
 - **SQLite** (รวมมากับ Python แล้ว)
-- **Ollama** AI Service (ติดตั้งแยก)
-
-#### สำหรับ AI Service:
-- **Ollama** >= 0.1.0
-- **LLM Model** (แนะนำ: llama2, codellama, หรือ mistral)
 
 ### 🔧 การติดตั้งแบบ Step-by-Step
 
-#### 1️⃣ ติดตั้ง Ollama AI Service
+#### 1️⃣ Clone โปรเจกต์
 
 ```bash
-# Windows (ดาวน์โหลดจาก https://ollama.ai/)
-# หรือใช้ PowerShell:
-iwr -useb https://ollama.ai/install.ps1 | iex
-
-# macOS
-brew install ollama
-
-# Linux
-curl -fsSL https://ollama.ai/install.sh | sh
-
-# ติดตั้ง AI Model
-ollama pull gpt-oss:latest
-# หรือ
-ollama pull mistral
-ollama pull codellama
+git clone https://github.com/wiraphong65/Network-Topology-Editor.git
+cd Network-Topology-Editor
 ```
 
-#### 2️⃣ Clone โปรเจกต์
-
-```bash
-git clone https://github.com/wiraphong65/-Public--Local-AI-Network-Diagram-Analyzer-with-Ollama.git
-cd Local-AI-Network-Diagram-Analyzer-with-Ollama
-```
-
-#### 3️⃣ ตั้งค่า Backend
+#### 2️⃣ ตั้งค่า Backend
 
 ```bash
 cd backend
@@ -104,16 +77,11 @@ DATABASE_URL=sqlite:///./network_topology.db
 
 # JWT Configuration
 SECRET_KEY=your-super-secret-jwt-key
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-
-# Ollama Configuration
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=llama2
-OLLAMA_TIMEOUT=3600
+ACCESS_TOKEN_EXPIRE_MINUTES=480
 
 # Server Configuration
 HOST=0.0.0.0
-PORT=8007
+PORT=10800
 ```
 
 **เริ่มต้น Database:**
@@ -126,7 +94,7 @@ python -c "from app.database import engine; from app import models; models.Base.
 alembic upgrade head
 ```
 
-#### 4️⃣ ตั้งค่า Frontend
+#### 3️⃣ ตั้งค่า Frontend
 
 ```bash
 cd ../  # กลับไปที่ root directory
@@ -137,190 +105,160 @@ npm install
 yarn install
 
 # สร้างไฟล์ .env.local (ถ้าจำเป็น)
-echo "VITE_API_BASE_URL=http://localhost:8007" > .env.local
+echo "VITE_API_BASE_URL=http://localhost:10800" > .env.local
 ```
 
 ---
 
 ## 🏃‍♂️ การรันระบบ
 
-### 🔴 เริ่มต้น Services ทั้งหมด
+### 🔴 เริ่มต้น Services
 
-#### 1. เริ่ม Ollama AI Service
+#### 1. เริ่ม Backend
 ```bash
-# Terminal 1: เริ่ม Ollama
-ollama serve
-
-# ตรวจสอบว่า service ทำงาน
-curl http://localhost:11434/api/tags
-```
-
-#### 2. เริ่ม Backend API Server
-```bash
-# Terminal 2: เริ่ม Backend
 cd backend
-source venv/bin/activate  # หรือ venv\\Scripts\\activate สำหรับ Windows
 python run.py
-
-# หรือใช้ uvicorn โดยตรง
-uvicorn app.main:app --host 0.0.0.0 --port 8007 --reload
+# Backend จะรันที่ http://localhost:10800
 ```
 
-#### 3. เริ่ม Frontend Development Server
+#### 2. เริ่ม Frontend
 ```bash
-# Terminal 3: เริ่ม Frontend
+# Terminal ใหม่
 npm run dev
-# หรือ
-yarn dev
+# Frontend จะรันที่ http://localhost:5173
 ```
 
 ### 🌐 เข้าใช้งานระบบ
 
-- **Frontend**: http://localhost:5173
-- **Backend API**: http://localhost:8007
-- **API Documentation**: http://localhost:8007/docs
-- **Ollama Service**: http://localhost:11434
+เปิดเบราว์เซอร์และไปที่: **http://localhost:5173**
 
 ---
 
-## 🎯 วิธีการใช้งาน
+## 🎯 คุณสมบัติหลัก
 
-### 1️⃣ การสร้างบัญชีและเข้าสู่ระบบ
+### 📊 การสร้างแผนผังเครือข่าย
+- **Drag & Drop Interface** - ลากอุปกรณ์จาก toolbar มาวางบน canvas
+- **อุปกรณ์เครือข่าย** - PC, Router, Switch, Server, Firewall, ISP
+- **การเชื่อมต่อ** - ลากเส้นเชื่อมระหว่างอุปกรณ์
+- **Properties Panel** - ตั้งค่าอุปกรณ์ (ชื่อ, IP, พอร์ต)
 
-1. **สมัครสมาชิก**
-   - เปิดเว็บไซต์ http://localhost:5173
-   - คลิก "สมัครสมาชิก"
-   - กรอกข้อมูล: อีเมล, ชื่อผู้ใช้, รหัสผ่าน
-   - คลิก "สร้างบัญชี"
+### 💾 การจัดการโปรเจกต์
+- **Multi-Project Support** - สร้างและจัดการหลายโปรเจกต์
+- **Auto-Save** - บันทึกอัตโนมัติเมื่อมีการเปลี่ยนแปลง
+- **Project Dashboard** - หน้าจัดการโปรเจกต์ทั้งหมด
+- **Favorites** - ทำเครื่องหมายโปรเจกต์ที่ใช้บ่อย
 
-2. **เข้าสู่ระบบ**
-   - กรอกอีเมลและรหัสผ่าน
-   - คลิก "เข้าสู่ระบบ"
+### 🔐 ระบบ Authentication
+- **User Registration** - สมัครสมาชิกใหม่
+- **Login/Logout** - เข้าสู่ระบบและออกจากระบบ
+- **JWT Tokens** - ระบบ authentication ที่ปลอดภัย
+- **Password Reset** - เปลี่ยนรหัสผ่าน
 
-### 2️⃣ การสร้างและจัดการโปรเจกต์
+### 📤 การส่งออกและนำเข้า
+- **PNG Export** - ส่งออกเป็นรูปภาพ PNG คุณภาพสูง
+- **SVG Export** - ส่งออกเป็น vector graphics
+- **JSON Export/Import** - บันทึกและโหลดข้อมูล topology
 
-1. **สร้างโปรเจกต์ใหม่**
-   - คลิกปุ่ม "สร้างโปรเจกต์ใหม่" (+)
-   - กรอกชื่อโปรเจกต์และคำอธิบาย
-   - คลิก "สร้าง"
+### ⚡ ฟีเจอร์เพิ่มเติม
+- **Undo/Redo** - ย้อนกลับและทำซ้ำการกระทำ
+- **Keyboard Shortcuts** - ปุ่มลัดสำหรับการใช้งาน
+- **Responsive Design** - รองรับหน้าจอทุกขนาด
+- **Error Handling** - จัดการข้อผิดพลาดอย่างเหมาะสม
 
-2. **เลือกโปรเจกต์**
-   - คลิกที่ชื่อโปรเจกต์ในรายการ
-   - หรือใช้ Dropdown เลือกโปรเจกต์
+---
 
-3. **จัดการโปรเจกต์**
-   - **แก้ไข**: คลิกไอคอน edit (✏️)
-   - **ลบ**: คลิกไอคอน delete (🗑️)
-   - **บันทึก**: Ctrl+S หรือคลิกปุ่ม Save
+## 🔧 API Documentation
 
-### 3️⃣ การสร้างแผนผังเครือข่าย
+เมื่อ Backend รันแล้ว สามารถดู API documentation ได้ที่:
+- **Swagger UI**: http://localhost:10800/docs
+- **ReDoc**: http://localhost:10800/redoc
 
-#### 📦 เพิ่ม Network Devices
+### หลัก API Endpoints:
 
-**อุปกรณ์ที่รองรับ:**
-- 🖥️ **PC** - เครื่องคอมพิวเตอร์
-- 🖥️ **Server** - เซิร์ฟเวอร์
-- 🔄 **Router** - เราเตอร์
-- 🔌 **Switch** - สวิตช์
-- 🔒 **Firewall** - ไฟร์วอลล์
-- 🔗 **Hub** - ฮับ
-- 🌐 **ISP** - ผู้ให้บริการอินเทอร์เน็ต
+**Authentication:**
+- `POST /auth/register` - สมัครสมาชิก
+- `POST /auth/token` - เข้าสู่ระบบ
+- `GET /auth/me` - ดูข้อมูลผู้ใช้
+- `POST /auth/reset-password` - เปลี่ยนรหัสผ่าน
 
-**วิธีเพิ่ม Device:**
-1. คลิกปุ่ม "+" ในแถบเครื่องมือ
-2. เลือกประเภทอุปกรณ์
-3. คลิกในพื้นที่แผนผังเพื่อวาง
-4. แก้ไขชื่อและคุณสมบัติได้
+**Projects:**
+- `GET /api/projects` - ดูรายการโปรเจกต์
+- `POST /api/projects` - สร้างโปรเจกต์ใหม่
+- `GET /api/projects/{id}` - ดูโปรเจกต์
+- `PUT /api/projects/{id}` - อัปเดตโปรเจกต์
+- `DELETE /api/projects/{id}` - ลบโปรเจกต์
 
-#### ⚙️ การกำหนดคุณสมบัติ Device
+**System:**
+- `GET /health` - ตรวจสอบสถานะระบบ
 
-**สำหรับ PC/Server:**
-- **Label**: ชื่อแสดง
-- **User Capacity**: จำนวนผู้ใช้ที่รองรับ
-- **Max Throughput**: ความเร็วสูงสุด (Mbps/Gbps)
-- **Device Role**: บทบาทในเครือข่าย
+---
 
-**สำหรับ Router/Switch/Hub:**
-- **Label**: ชื่อแสดง
-- **Max Throughput**: ความเร็วการประมวลผล
-- **Device Role**: Core, Distribution, Access
+## 🛠️ การพัฒนา
 
-**สำหรับ ISP:**
-- **Label**: ชื่อผู้ให้บริการ
-- **Max Throughput**: ความเร็วอินเทอร์เน็ต
-- **Throughput Unit**: หน่วย (Mbps, Gbps)
+### โครงสร้างโปรเจกต์
 
-#### 🔗 การสร้างการเชื่อมต่อ
+```
+Network-Topology-Editor/
+├── backend/                 # FastAPI Backend
+│   ├── app/
+│   │   ├── routers/        # API Routes
+│   │   ├── models.py       # Database Models
+│   │   ├── schemas.py      # Pydantic Schemas
+│   │   ├── crud.py         # Database Operations
+│   │   ├── auth.py         # Authentication
+│   │   ├── config.py       # Configuration
+│   │   └── main.py         # FastAPI App
+│   ├── requirements.txt    # Python Dependencies
+│   └── run.py             # Development Server
+├── src/                    # React Frontend
+│   ├── components/        # React Components
+│   ├── contexts/          # React Contexts
+│   ├── hooks/            # Custom Hooks
+│   ├── services/         # API Services
+│   ├── types/            # TypeScript Types
+│   └── utils/            # Utility Functions
+├── public/               # Static Assets
+└── package.json         # Node.js Dependencies
+```
 
-1. **วิธีที่ 1: Drag & Drop**
-   - ลากจาก handle ของ device หนึ่งไปยังอีก device
-   - ระบบจะตรวจสอบความถูกต้องของการเชื่อมต่อ
+### เทคโนโลยีที่ใช้
 
-2. **วิธีที่ 2: Connection Mode**
-   - คลิกปุ่ม "Connection Mode"
-   - คลิก device ต้นทาง
-   - คลิก device ปลายทาง
+**Frontend:**
+- React 18.3.1 + TypeScript
+- @xyflow/react สำหรับ network diagram
+- Tailwind CSS + Radix UI
+- React Router v6
+- Axios สำหรับ API calls
 
-**การกำหนดคุณสมบัติการเชื่อมต่อ:**
-- **Bandwidth**: ความเร็วการเชื่อมต่อ
-- **Bandwidth Unit**: หน่วย (Mbps, Gbps)
-- **Label**: ชื่อการเชื่อมต่อ
+**Backend:**
+- FastAPI + Python 3.8+
+- SQLAlchemy ORM + SQLite
+- JWT Authentication
+- Pydantic สำหรับ validation
 
-### 4️⃣ การวิเคราะห์เครือข่ายด้วย AI
+---
 
-#### 🤖 เริ่มการวิเคราะห์
+## 📝 License
 
-1. **เปิด AI Panel**
-   - คลิกปุ่ม "AI" ในแถบเครื่องมือ
-   - หรือกด shortcut key (ถ้ามี)
+This project is licensed under the MIT License.
 
-2. **ตรวจสอบสถานะ AI**
-   - ดู AI Health Status (🟢 เขียว = พร้อมใช้งาน)
-   - ตรวจสอบ Model ที่ใช้งาน
+---
 
-3. **เริ่มวิเคราะห์**
-   - คลิกปุ่ม "วิเคราะห์เครือข่าย"
-   - รอผลการวิเคราะห์ (อาจใช้เวลา 30-60 วินาที)
+## 🤝 Contributing
 
-#### 📊 การดูผลการวิเคราะห์
+1. Fork the project
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
 
-**ผลการวิเคราะห์จะรวม:**
-- 🏗️ **การวิเคราะห์โครงสร้าง**: Layer distribution, device placement
-- 🔍 **การตรวจสอบปัญหา**: Bottlenecks, misconfigurations
-- 📈 **การวิเคราะห์ Performance**: Bandwidth utilization, throughput analysis
-- 💡 **คำแนะนำการปรับปรุง**: Security improvements, scalability suggestions
-- 📋 **สรุปภาพรวม**: Network score และ priority recommendations
+---
 
-#### 📚 การจัดการประวัติการวิเคราะห์
+## 📞 Support
 
-1. **ดูประวัติ**
-   - เปิด "History Tab" ใน AI Panel
-   - ดูรายการการวิเคราะห์ทั้งหมด
-
-2. **ค้นหาและกรอง**
-   - ใช้ Search Box ค้นหา
-   - กรองตามโปรเจกต์และช่วงเวลา
-
-3. **จัดการประวัติ**
-   - **ดูรายละเอียด**: คลิกที่รายการ
-   - **ลบรายการ**: คลิกปุ่ม Delete
-   - **ลบทั้งหมด**: คลิก "Clear All"
-
-### 5️⃣ การส่งออกไฟล์
-
-#### 📄 รูปแบบไฟล์ที่รองรับ
-
-1. **PNG Image**
-   - ความละเอียดสูง
-   - พื้นหลังโปร่งใส
-   - เหมาะสำหรับนำเสนอ
-
-2. **SVG Vector**
-   - ขยายได้ไม่เสียคุณภาพ
-   - ขนาดไฟล์เล็ก
-   - เหมาะสำหรับพิมพ์
-
-3. **JSON Data**
+หากมีปัญหาหรือข้อสงสัย สามารถติดต่อได้ที่:
+- GitHub Issues: [Create an issue](https://github.com/wiraphong65/Network-Topology-Editor/issues)
+- Email: [your-email@example.com]
    - ข้อมูลโครงสร้างเครือข่าย
    - สามารถ Import กลับได้
    - เหมาะสำหรับสำรองข้อมูล
@@ -728,4 +666,5 @@ MIT License - ดู [LICENSE](LICENSE) สำหรับรายละเอ�
 
 [🔝 กลับไปด้านบน](#local-ai-network-diagram-analyzer-with-ollama)
 
-</div>
+</div>#   N O - A I  
+ 
